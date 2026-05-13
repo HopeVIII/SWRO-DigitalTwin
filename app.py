@@ -55,6 +55,10 @@ eta_pump = st.sidebar.number_input(
 calib_fraction = st.sidebar.slider(
     'Calibration fraction',
     min_value=0.5, max_value=0.9, value=0.7, step=0.05,
+    help=('Fraction of experimental runs used to FIT the model (training set). '
+          'The remaining runs are kept aside to VALIDATE the model on data it '
+          'has never seen. A 70 / 30 split is a standard choice in '
+          'engineering data analysis.'),
 )
 
 st.sidebar.markdown('---')
@@ -80,6 +84,27 @@ else:
                  'upload your own CSV.')
         st.stop()
     df = pd.read_csv(default_path)
+
+
+# -----------------------------------------------------------------------------
+# Sidebar — project team
+# -----------------------------------------------------------------------------
+st.sidebar.markdown('---')
+st.sidebar.subheader('Project team')
+st.sidebar.markdown(
+    """
+**Students**
+
+- Abdulrahman Ahmed Al-Sharif&nbsp;—&nbsp;`2142272`
+- Mohannad Ali Al-Saidi&nbsp;—&nbsp;`2236005`
+- Anas Fahd Al-Hazmi&nbsp;—&nbsp;`2237929`
+- Ali Saeed Al-Zahrani&nbsp;—&nbsp;`2240672`
+
+**Supervisor**
+
+Prof.&nbsp;Mohammed Anwar
+"""
+)
 
 
 # -----------------------------------------------------------------------------
@@ -122,13 +147,51 @@ with tab_overview:
     c3.metric('Average SEC', f"{df_kpi_all['SEC_kWh_m3'].mean():.2f} kWh/m³")
 
     fig = px.scatter(
-        df_kpi_all, x='P_feed_bar', y='Y_pct',
-        color='T_C', size='Q_feed_m3h',
-        labels={'P_feed_bar': 'Feed pressure (bar)',
-                'Y_pct': 'Recovery Y (%)', 'T_C': 'T (°C)'},
-        title='Recovery vs Feed Pressure (measured)',
+        df_kpi_all,
+        x='P_feed_bar',
+        y='Y_pct',
+        color='SEC_kWh_m3',
+        color_continuous_scale='RdYlGn_r',   # green = low SEC (good), red = high (bad)
+        range_color=[df_kpi_all['SEC_kWh_m3'].min(),
+                     df_kpi_all['SEC_kWh_m3'].max()],
+        hover_data={
+            'Run': True,
+            'T_C': ':.1f',
+            'C_feed_ppm': True,
+            'Q_feed_m3h': ':.2f',
+            'SR_pct': ':.2f',
+            'SEC_kWh_m3': ':.2f',
+            'P_feed_bar': False,
+            'Y_pct': ':.2f',
+        },
+        labels={
+            'P_feed_bar': 'Feed pressure (bar)',
+            'Y_pct': 'Recovery Y (%)',
+            'SEC_kWh_m3': 'SEC (kWh/m³)',
+            'T_C': 'T (°C)',
+            'C_feed_ppm': 'C_feed (ppm)',
+            'Q_feed_m3h': 'Q_feed (m³/h)',
+            'SR_pct': 'Salt rejection (%)',
+            'Run': 'Run #',
+        },
+        title='Recovery vs Feed Pressure (colour = energy cost)',
+    )
+    fig.update_traces(marker=dict(size=18, line=dict(width=1.2, color='white')))
+    fig.update_layout(
+        height=480,
+        coloraxis_colorbar=dict(
+            title='SEC<br>(kWh/m³)',
+            thickness=14,
+        ),
+        margin=dict(l=10, r=10, t=60, b=10),
     )
     st.plotly_chart(fig, use_container_width=True)
+
+    st.caption(
+        '🟢 Green dots = low energy consumption (efficient).&nbsp;&nbsp;'
+        '🔴 Red dots = high energy consumption (costly).&nbsp;&nbsp;'
+        'Hover over any point to see all measurements for that run.'
+    )
 
 
 # === Tab 2 — Calibration ======================================================
